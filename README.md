@@ -8,6 +8,10 @@ characters via OCR and transcribes them to pinyin with tone marks
 - **Pinyin:** [pinyin-pro](https://github.com/zhonywon/pinyin-pro) with tone marks.
 - **Stack:** React + Vite + TypeScript + Tailwind CSS, static build.
 
+> **Note:** Tesseract's language models (~20–40 MB per script) are downloaded
+> from the tesseract CDN on first use and cached by the browser. Self-hosting
+> them is a later optimization (design doc §10).
+
 ## Hosting
 
 Deployed automatically on AWS Amplify Gen 3:
@@ -24,13 +28,31 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # production build in dist/
 npm run lint     # oxlint
+npm test         # vitest unit tests (lib)
 npm run preview  # serve the production build locally
+```
+
+### Smoke test (real OCR)
+
+An opt-in smoke test runs the real Tesseract engine on a printed-Chinese
+fixture (downloads the `chi_sim` model, ~20 MB, on first run):
+
+```powershell
+# PowerShell
+$env:SMOKE='1'; npm run test:smoke
+```
+
+```bash
+# bash
+SMOKE=1 npm run test:smoke
 ```
 
 ## Project status
 
 **M0 (scaffold + hosting + CI/CD): complete.**
-Next up: M1 — OCR + pinyin pipeline (PR1–PR6 in `Plans/transcriber-impl-plan.md`).
+**M1 progress:** PR1 (app shell) ✅ · PR2 (preprocessing + OCR engine lib) ✅
+— remaining: PR3 (pinyin lib), PR4 (pipeline + hook), PR5 (UI), PR6 (polish).
+See `Plans/transcriber-impl-plan.md`.
 
 ## Acknowledgements
 
