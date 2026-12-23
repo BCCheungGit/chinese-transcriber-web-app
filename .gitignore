@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Tesseract language models downloaded by the node smoke test (worker cache)
+*.traineddata
