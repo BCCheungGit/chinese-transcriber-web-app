@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+@theme {
+  /* Brand accent (vermilion red) — the single source for brand color,
+     exposed as bg-brand / text-brand / border-brand utilities. */
+  --color-brand: #dc2626;
+}
