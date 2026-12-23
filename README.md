@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# Chinese Paper → Pinyin Transcriber
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Photograph a sheet of paper with Chinese text; this web app extracts the
+characters via OCR and transcribes them to pinyin with tone marks
+(e.g. 你好 → nǐ hǎo).
 
-Currently, two official plugins are available:
+- **OCR:** Tesseract.js (WASM, in-browser) with `chi_sim` / `chi_tra` models — no server, no cost.
+- **Pinyin:** [pinyin-pro](https://github.com/zhonywon/pinyin-pro) with tone marks.
+- **Stack:** React + Vite + TypeScript, static build.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Hosting
 
-## React Compiler
+Deployed automatically on AWS Amplify Gen 3:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Live URL: https://chinese-transcriber-web-app.amplify.app
+- Every push to `main` triggers a production build & deploy.
+- Build config lives in `amplify.jsonc` (Gen 3) — currently relying on
+  Amplify's framework auto-detection for Vite.
 
-## Expanding the Oxlint configuration
+## Local development
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # production build in dist/
+npm run lint     # oxlint
+npm run preview  # serve the production build locally
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Project status
+
+**M0 (scaffold + hosting + CI/CD): complete.**
+Next up: M1 — OCR + pinyin pipeline (PR1–PR6 in `Plans/transcriber-impl-plan.md`).
