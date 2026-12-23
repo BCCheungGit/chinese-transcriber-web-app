@@ -6,7 +6,7 @@ characters via OCR and transcribes them to pinyin with tone marks
 
 - **OCR:** Tesseract.js (WASM, in-browser) with `chi_sim` / `chi_tra` models — no server, no cost.
 - **Pinyin:** [pinyin-pro](https://github.com/zhonywon/pinyin-pro) with tone marks.
-- **Stack:** React + Vite + TypeScript, static build.
+- **Stack:** React + Vite + TypeScript + Tailwind CSS, static build.
 
 ## Hosting
 
@@ -31,3 +31,7 @@ npm run preview  # serve the production build locally
 
 **M0 (scaffold + hosting + CI/CD): complete.**
 Next up: M1 — OCR + pinyin pipeline (PR1–PR6 in `Plans/transcriber-impl-plan.md`).
+
+## Acknowledgements
+
+This app was built with **BenGPT** at 35B parameters.
