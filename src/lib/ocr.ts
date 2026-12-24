@@ -6,7 +6,7 @@
  * Self-hosting the models is a later mitigation (design doc §10).
  */
 import { createWorker, PSM, type Worker } from 'tesseract.js'
-import type { OcrLine, OcrResult, ProgressCallback, ScriptLang } from './types'
+import type { OcrLang, OcrLine, OcrResult, ProgressCallback } from './types'
 
 /** Image inputs accepted by the engine (anything Tesseract can consume). */
 export type OcrImageSource = HTMLCanvasElement | HTMLImageElement | File | Blob
@@ -26,7 +26,7 @@ export interface RawOcrPage {
 export interface OcrEngine {
   recognize(
     image: OcrImageSource,
-    lang: ScriptLang,
+    lang: OcrLang,
     onProgress?: ProgressCallback,
   ): Promise<OcrResult>
   terminate(): Promise<void>
@@ -71,18 +71,20 @@ function handleLoggerMessage({ progress, status }: { progress?: number; status?:
 }
 
 /** Worker cache keyed by language — avoids re-downloading models per call. */
-const workerCache = new Map<ScriptLang, Promise<Worker>>()
+const workerCache = new Map<OcrLang, Promise<Worker>>()
 
 /** Get (or create) the cached worker for a language. Removes failed entries so callers can retry. */
-async function getWorker(lang: ScriptLang): Promise<Worker> {
+async function getWorker(lang: OcrLang): Promise<Worker> {
   const cached = workerCache.get(lang)
   if (cached) return cached
 
   const creating = (async () => {
     const worker = await createWorker(lang, undefined, { logger: handleLoggerMessage })
     await worker.setParameters({
-      // Single uniform block of text: best for single-column printed pages.
-      tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+      // Fully automatic page segmentation: Tesseract picks the layout itself,
+      // which copes better with mixed blocks (e.g. lyric sheets with chords)
+      // than a single uniform block.
+      tessedit_pageseg_mode: PSM.AUTO,
     })
     return worker
   })()
@@ -97,7 +99,7 @@ async function getWorker(lang: ScriptLang): Promise<Worker> {
 export class TesseractOcr implements OcrEngine {
   async recognize(
     image: OcrImageSource,
-    lang: ScriptLang,
+    lang: OcrLang,
     onProgress?: ProgressCallback,
   ): Promise<OcrResult> {
     currentProgress = onProgress ?? null

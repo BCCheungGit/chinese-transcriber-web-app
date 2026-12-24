@@ -12,12 +12,13 @@ vi.mock('./preprocess', () => ({
 import { decodeImage, preprocessToCanvas } from './preprocess'
 import type { OcrEngine, OcrImageSource } from './ocr'
 import {
+  composeOcrLang,
   describeTranscriptionError,
   formatTranscript,
   runPipeline,
   TranscriptionCancelledError,
 } from './pipeline'
-import type { OcrResult, ProgressCallback, ScriptLang } from './types'
+import type { OcrLang, OcrResult, ProgressCallback } from './types'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -29,7 +30,7 @@ function makeFile(): File {
 
 interface EngineCall {
   image: OcrImageSource
-  lang: ScriptLang
+  lang: OcrLang
   onProgress?: ProgressCallback
 }
 
@@ -38,7 +39,7 @@ function mockEngine(result: OcrResult): OcrEngine & { calls: EngineCall[] } {
   return {
     calls,
     recognize: vi.fn(
-      async (image: OcrImageSource, lang: ScriptLang, onProgress?: ProgressCallback) => {
+      async (image: OcrImageSource, lang: OcrLang, onProgress?: ProgressCallback) => {
         calls.push({ image, lang, onProgress })
         return result
       },
@@ -88,6 +89,22 @@ describe('runPipeline', () => {
     expect(engine.calls[0].lang).toBe('chi_tra')
     expect(engine.calls[0].onProgress).toBe(onProgress)
     expect(engine.calls[0].image).toBe(vi.mocked(preprocessToCanvas).mock.results[0].value)
+  })
+
+  it('composes the +eng language code when withEnglish is set', async () => {
+    const engine = mockEngine({ lines: [] })
+
+    await runPipeline(makeFile(), 'chi_sim', { engine, withEnglish: true })
+
+    expect(engine.calls[0].lang).toBe('chi_sim+eng')
+  })
+
+  it('defaults to the bare script language (no English model)', async () => {
+    const engine = mockEngine({ lines: [] })
+
+    await runPipeline(makeFile(), 'chi_tra', { engine })
+
+    expect(engine.calls[0].lang).toBe('chi_tra')
   })
 
   it('forwards progress callbacks emitted by the engine', async () => {
@@ -172,6 +189,15 @@ describe('runPipeline', () => {
     await runPipeline(makeFile(), 'chi_sim', { engine })
 
     expect(vi.mocked(preprocessToCanvas)).toHaveBeenCalledWith(expect.anything(), 2000, 0)
+  })
+})
+
+describe('composeOcrLang', () => {
+  it('appends +eng only when requested', () => {
+    expect(composeOcrLang('chi_sim', true)).toBe('chi_sim+eng')
+    expect(composeOcrLang('chi_tra', true)).toBe('chi_tra+eng')
+    expect(composeOcrLang('chi_sim', false)).toBe('chi_sim')
+    expect(composeOcrLang('chi_tra', false)).toBe('chi_tra')
   })
 })
 

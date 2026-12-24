@@ -9,7 +9,7 @@
 import { decodeImage, MAX_SIDE, preprocessToCanvas, type Rotation } from './preprocess'
 import { joinPinyin, toPinyin } from './pinyin'
 import type { OcrEngine } from './ocr'
-import type { ProgressCallback, ScriptLang } from './types'
+import type { OcrLang, ProgressCallback, ScriptLang } from './types'
 
 /** One recognized line with its pinyin reading (spaced syllables). */
 export interface TranscribedLine {
@@ -33,6 +33,9 @@ export interface RunPipelineOptions {
   maxSide?: number
   /** Clockwise rotation applied to the image before OCR (defaults to 0). */
   rotation?: Rotation
+  /** Also load the English model so chords/Latin text on the sheet are read
+   *  (appends `+eng` to the language code). Defaults to false. */
+  withEnglish?: boolean
 }
 
 /** Thrown when a run is cancelled via its AbortSignal. */
@@ -54,6 +57,11 @@ async function resolveEngine(injected?: OcrEngine): Promise<OcrEngine> {
   return new TesseractOcr()
 }
 
+/** Combine a script language with the optional `+eng` chord/English model. */
+export function composeOcrLang(lang: ScriptLang, withEnglish: boolean): OcrLang {
+  return withEnglish ? `${lang}+eng` : lang
+}
+
 /**
  * Run the full transcription: decode → preprocess → OCR → pinyin.
  * Progress is reported by the engine (downloading 0–50, recognizing 50–100);
@@ -64,7 +72,14 @@ export async function runPipeline(
   lang: ScriptLang,
   options: RunPipelineOptions = {},
 ): Promise<TranscriptionResult> {
-  const { onProgress, signal, engine, maxSide = MAX_SIDE, rotation = 0 } = options
+  const {
+    onProgress,
+    signal,
+    engine,
+    maxSide = MAX_SIDE,
+    rotation = 0,
+    withEnglish = false,
+  } = options
 
   throwIfAborted(signal)
   const image = await decodeImage(file)
@@ -75,7 +90,7 @@ export async function runPipeline(
   throwIfAborted(signal)
 
   const ocrEngine = await resolveEngine(engine)
-  const result = await ocrEngine.recognize(canvas, lang, onProgress)
+  const result = await ocrEngine.recognize(canvas, composeOcrLang(lang, withEnglish), onProgress)
   throwIfAborted(signal)
 
   const lines = await Promise.all(

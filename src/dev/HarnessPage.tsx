@@ -4,13 +4,16 @@
  * production UI. Stripped from production builds (see main.tsx).
  */
 import { useState, type ChangeEvent } from 'react'
+import ChordsToggle from '../components/ChordsToggle'
 import ScriptSelector from '../components/ScriptSelector'
+import { useStoredChords } from '../hooks/useStoredChords'
 import { useStoredScript } from '../hooks/useStoredScript'
 import { useTranscription } from '../hooks/useTranscription'
 import type { ScriptLang } from '../lib/types'
 
 export default function HarnessPage() {
   const [script, setScript] = useStoredScript()
+  const [chords, setChords] = useStoredChords()
   const { state, statusLabel, transcribe, cancel } = useTranscription()
   const [fileName, setFileName] = useState<string | null>(null)
 
@@ -20,7 +23,7 @@ export default function HarnessPage() {
     const file = event.target.files?.[0]
     if (!file) return
     setFileName(file.name)
-    void transcribe(file, lang)
+    void transcribe(file, lang, undefined, chords)
     // Reset so re-picking the same file fires change again.
     event.target.value = ''
   }
@@ -36,6 +39,9 @@ export default function HarnessPage() {
 
       <div className="mt-6">
         <ScriptSelector value={script} onChange={setScript} />
+        <div className="mt-3">
+          <ChordsToggle value={chords} onChange={setChords} />
+        </div>
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2">

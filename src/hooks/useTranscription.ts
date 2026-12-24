@@ -45,7 +45,12 @@ export interface UseTranscription {
   /** Human-readable progress label while loading (else null). */
   statusLabel: string | null
   /** Run the pipeline on `file`, optionally rotating it clockwise first. */
-  transcribe: (file: File, lang: ScriptLang, rotation?: Rotation) => Promise<void>
+  transcribe: (
+    file: File,
+    lang: ScriptLang,
+    rotation?: Rotation,
+    withEnglish?: boolean,
+  ) => Promise<void>
   /** Cancel any in-flight run and return to idle. */
   cancel: () => void
 }
@@ -65,54 +70,58 @@ export function useTranscription(): UseTranscription {
     setState(IDLE_STATE)
   }, [])
 
-  const transcribe = useCallback(async (file: File, lang: ScriptLang, rotation?: Rotation) => {
-    // Supersede any in-flight run.
-    controllerRef.current?.abort()
-    const controller = new AbortController()
-    controllerRef.current = controller
-    runIdRef.current += 1
-    const runId = runIdRef.current
-    const isCurrent = () => runId === runIdRef.current
+  const transcribe = useCallback(
+    async (file: File, lang: ScriptLang, rotation?: Rotation, withEnglish?: boolean) => {
+      // Supersede any in-flight run.
+      controllerRef.current?.abort()
+      const controller = new AbortController()
+      controllerRef.current = controller
+      runIdRef.current += 1
+      const runId = runIdRef.current
+      const isCurrent = () => runId === runIdRef.current
 
-    setState({ status: 'loading', percent: 0, stage: 'downloading', result: null, error: null })
+      setState({ status: 'loading', percent: 0, stage: 'downloading', result: null, error: null })
 
-    try {
-      const result = await runPipeline(file, lang, {
-        signal: controller.signal,
-        rotation,
-        onProgress: (percent, stage) => {
-          if (!isCurrent()) return
-          setState({ status: 'loading', percent, stage, result: null, error: null })
-        },
-      })
-      if (!isCurrent()) return
+      try {
+        const result = await runPipeline(file, lang, {
+          signal: controller.signal,
+          rotation,
+          withEnglish,
+          onProgress: (percent, stage) => {
+            if (!isCurrent()) return
+            setState({ status: 'loading', percent, stage, result: null, error: null })
+          },
+        })
+        if (!isCurrent()) return
 
-      if (result.lines.length === 0) {
+        if (result.lines.length === 0) {
+          setState({
+            status: 'error',
+            percent: 100,
+            stage: null,
+            result: null,
+            error: NO_TEXT_MESSAGE,
+          })
+          return
+        }
+        setState({ status: 'ready', percent: 100, stage: null, result, error: null })
+      } catch (error) {
+        if (!isCurrent()) return
+        if (error instanceof TranscriptionCancelledError) {
+          setState(IDLE_STATE)
+          return
+        }
         setState({
           status: 'error',
           percent: 100,
           stage: null,
           result: null,
-          error: NO_TEXT_MESSAGE,
+          error: describeTranscriptionError(error),
         })
-        return
       }
-      setState({ status: 'ready', percent: 100, stage: null, result, error: null })
-    } catch (error) {
-      if (!isCurrent()) return
-      if (error instanceof TranscriptionCancelledError) {
-        setState(IDLE_STATE)
-        return
-      }
-      setState({
-        status: 'error',
-        percent: 100,
-        stage: null,
-        result: null,
-        error: describeTranscriptionError(error),
-      })
-    }
-  }, [])
+    },
+    [],
+  )
 
   const statusLabel =
     state.status === 'loading' && state.stage ? stageLabel(state.stage) : null

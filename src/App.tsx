@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import CaptureZone from './components/CaptureZone'
+import ChordsToggle from './components/ChordsToggle'
 import ImagePreview from './components/ImagePreview'
 import ResultView from './components/ResultView'
 import ScriptSelector from './components/ScriptSelector'
+import { useStoredChords } from './hooks/useStoredChords'
 import { useStoredScript, type Script } from './hooks/useStoredScript'
 import { useTranscription } from './hooks/useTranscription'
 import { nextRotation, type Rotation } from './lib/preprocess'
@@ -15,6 +17,7 @@ const LANG_BY_SCRIPT: Record<Script, ScriptLang> = {
 
 function App() {
   const [script, setScript] = useStoredScript()
+  const [chords, setChords] = useStoredChords()
   const [file, setFile] = useState<File | null>(null)
   const [rotation, setRotation] = useState<Rotation>(0)
   const { state, statusLabel, transcribe, cancel } = useTranscription()
@@ -45,6 +48,9 @@ function App() {
 
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-8">
         <ScriptSelector value={script} onChange={setScript} />
+        <div className="mt-3">
+          <ChordsToggle value={chords} onChange={setChords} />
+        </div>
 
         {state.status === 'ready' && state.result ? (
           <ResultView result={state.result} onScanAgain={startOver} />
@@ -86,7 +92,7 @@ function App() {
               <div className="mt-4">
                 <button
                   type="button"
-                  onClick={() => transcribe(file, LANG_BY_SCRIPT[script], rotation)}
+                  onClick={() => transcribe(file, LANG_BY_SCRIPT[script], rotation, chords)}
                   className="w-full rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700"
                 >
                   Transcribe 识别
@@ -102,7 +108,7 @@ function App() {
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
-                    onClick={() => transcribe(file, LANG_BY_SCRIPT[script], rotation)}
+                    onClick={() => transcribe(file, LANG_BY_SCRIPT[script], rotation, chords)}
                     className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
                   >
                     Try again

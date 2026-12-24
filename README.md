@@ -50,12 +50,16 @@ SMOKE=1 npm run test:smoke
 ## Usage
 
 1. Pick the script: **简体** (Simplified) or **繁體** (Traditional) — persisted between visits.
-2. Capture the page: **拍照 · Take photo** (opens the camera on phones), **上传图片 · Upload image**, or drag & drop (desktop).
-3. Rotate with **↻ Rotate 90°** if the page isn't upright, then tap **Transcribe 识别**.
-4. Copy the result, download it as `.txt`, or **Scan again**.
+2. Leave **English chords** on (the default) for lyric sheets with chord names
+   or Latin text mixed in — this also loads the English OCR model. Turn it off
+   for Chinese-only sheets. Your choice is persisted between visits.
+3. Capture the page: **拍照 · Take photo** (opens the camera on phones), **上传图片 · Upload image**, or drag & drop (desktop).
+4. Rotate with **↻ Rotate 90°** if the page isn't upright, then tap **Transcribe 识别**.
+5. Copy the result, download it as `.txt`, or **Scan again**.
 
 The first transcription downloads the OCR model (~20–40 MB) for the chosen
-script; subsequent runs reuse the cached model.
+script — plus the smaller English model when **English chords** is on;
+subsequent runs reuse the cached models.
 
 ## Known limitations
 
@@ -64,8 +68,10 @@ script; subsequent runs reuse the cached model.
   script) are fetched from the tesseract CDN once per browser and then cached.
   Self-hosting them is a later optimization (design doc §10).
 - **Client-side speed.** OCR runs in the browser via WASM, so runtime depends
-  on device performance. Large images are downscaled to 2000 px on the longest
-  side before recognition.
+  on device performance. Images are resized to at most 2000 px on the longest
+  side; small photos (below 1500 px) are upscaled up to 2× before recognition,
+  and well-lit sheets are denoised and binarized (dim/overexposed photos fall
+  back to a contrast stretch).
 - **Best accuracy** with good lighting, the page parallel to the camera, and
   text filling most of the frame.
 
