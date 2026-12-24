@@ -50,8 +50,8 @@ SMOKE=1 npm run test:smoke
 ## Project status
 
 **M0 (scaffold + hosting + CI/CD): complete.**
-**M1 progress:** PR1 (app shell) ✅ · PR2 (preprocessing + OCR engine lib) ✅ · PR3 (pinyin lib) ✅
-— remaining: PR4 (pipeline + hook), PR5 (UI), PR6 (polish).
+**M1 progress:** PR1 (app shell) ✅ · PR2 (preprocessing + OCR engine lib) ✅ · PR3 (pinyin lib) ✅ · PR4 (pipeline + hook) ✅
+— remaining: PR5 (UI), PR6 (polish).
 See `Plans/transcriber-impl-plan.md`.
 
 ## Acknowledgements
