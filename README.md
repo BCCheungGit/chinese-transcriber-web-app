@@ -47,11 +47,32 @@ $env:SMOKE='1'; npm run test:smoke
 SMOKE=1 npm run test:smoke
 ```
 
+## Usage
+
+1. Pick the script: **简体** (Simplified) or **繁體** (Traditional) — persisted between visits.
+2. Capture the page: **拍照 · Take photo** (opens the camera on phones), **上传图片 · Upload image**, or drag & drop (desktop).
+3. Rotate with **↻ Rotate 90°** if the page isn't upright, then tap **Transcribe 识别**.
+4. Copy the result, download it as `.txt`, or **Scan again**.
+
+The first transcription downloads the OCR model (~20–40 MB) for the chosen
+script; subsequent runs reuse the cached model.
+
+## Known limitations
+
+- **Printed text only.** Handwriting recognition is a planned follow-up.
+- **First-run model download.** Tesseract language models (~20–40 MB per
+  script) are fetched from the tesseract CDN once per browser and then cached.
+  Self-hosting them is a later optimization (design doc §10).
+- **Client-side speed.** OCR runs in the browser via WASM, so runtime depends
+  on device performance. Large images are downscaled to 2000 px on the longest
+  side before recognition.
+- **Best accuracy** with good lighting, the page parallel to the camera, and
+  text filling most of the frame.
+
 ## Project status
 
 **M0 (scaffold + hosting + CI/CD): complete.**
-**M1 progress:** PR1 (app shell) ✅ · PR2 (preprocessing + OCR engine lib) ✅ · PR3 (pinyin lib) ✅ · PR4 (pipeline + hook) ✅ · PR5 (capture & result UI) ✅
-— remaining: PR6 (polish).
+**M1 progress:** PR1 (app shell) ✅ · PR2 (preprocessing + OCR engine lib) ✅ · PR3 (pinyin lib) ✅ · PR4 (pipeline + hook) ✅ · PR5 (capture & result UI) ✅ · PR6 (MVP polish) ✅
 See `Plans/transcriber-impl-plan.md`.
 
 ## Acknowledgements

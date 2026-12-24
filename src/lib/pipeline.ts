@@ -78,12 +78,14 @@ export async function runPipeline(
   const result = await ocrEngine.recognize(canvas, lang, onProgress)
   throwIfAborted(signal)
 
-  return {
-    lines: result.lines.map(({ text }) => ({
+  const lines = await Promise.all(
+    result.lines.map(async ({ text }) => ({
       text,
-      pinyin: joinPinyin(toPinyin(text)),
+      pinyin: joinPinyin(await toPinyin(text)),
     })),
-  }
+  )
+
+  return { lines }
 }
 
 /** Format a result as plain text (hanzi line + pinyin line) for copy/download. */

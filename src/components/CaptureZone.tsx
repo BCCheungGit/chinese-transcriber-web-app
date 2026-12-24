@@ -51,7 +51,15 @@ export default function CaptureZone({ onPick }: CaptureZoneProps) {
         📷
       </p>
       <h2 className="mt-3 text-base font-semibold">Photograph a printed page</h2>
-      <p className="mt-1 text-sm text-slate-500">
+
+      {/* Capture tips — the biggest OCR accuracy factors. */}
+      <ul className="mx-auto mt-3 max-w-xs list-disc space-y-1 pr-4 text-left text-xs text-slate-500">
+        <li>Hold the phone parallel to the page</li>
+        <li>Good, even lighting — avoid glare and shadows</li>
+        <li>Printed text only, filling most of the frame</li>
+      </ul>
+
+      <p className="mt-3 text-sm text-slate-500">
         OCR runs 100% in your browser — nothing is uploaded.
       </p>
 
