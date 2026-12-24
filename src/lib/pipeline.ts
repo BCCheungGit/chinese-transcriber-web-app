@@ -6,7 +6,7 @@
  * injected, or lazily imported on first use, so tests run with a mock
  * engine and the tesseract.js bundle stays out of the initial page load.
  */
-import { decodeImage, MAX_SIDE, preprocessToCanvas } from './preprocess'
+import { decodeImage, MAX_SIDE, preprocessToCanvas, type Rotation } from './preprocess'
 import { joinPinyin, toPinyin } from './pinyin'
 import type { OcrEngine } from './ocr'
 import type { ProgressCallback, ScriptLang } from './types'
@@ -31,6 +31,8 @@ export interface RunPipelineOptions {
   engine?: OcrEngine
   /** Longest-side cap for preprocessing (defaults to MAX_SIDE). */
   maxSide?: number
+  /** Clockwise rotation applied to the image before OCR (defaults to 0). */
+  rotation?: Rotation
 }
 
 /** Thrown when a run is cancelled via its AbortSignal. */
@@ -62,13 +64,13 @@ export async function runPipeline(
   lang: ScriptLang,
   options: RunPipelineOptions = {},
 ): Promise<TranscriptionResult> {
-  const { onProgress, signal, engine, maxSide = MAX_SIDE } = options
+  const { onProgress, signal, engine, maxSide = MAX_SIDE, rotation = 0 } = options
 
   throwIfAborted(signal)
   const image = await decodeImage(file)
   throwIfAborted(signal)
 
-  const canvas = preprocessToCanvas(image, maxSide)
+  const canvas = preprocessToCanvas(image, maxSide, rotation)
   if (!canvas) throw new Error('Could not process the image.')
   throwIfAborted(signal)
 
@@ -82,6 +84,11 @@ export async function runPipeline(
       pinyin: joinPinyin(toPinyin(text)),
     })),
   }
+}
+
+/** Format a result as plain text (hanzi line + pinyin line) for copy/download. */
+export function formatTranscript(result: TranscriptionResult): string {
+  return result.lines.map(({ text, pinyin }) => `${text}\n${pinyin}`).join('\n\n')
 }
 
 /** Map pipeline/OCR errors to friendly, user-facing messages. */

@@ -10,6 +10,7 @@ import {
   TranscriptionCancelledError,
   type TranscriptionResult,
 } from '../lib/pipeline'
+import type { Rotation } from '../lib/preprocess'
 import type { ProgressStage, ScriptLang } from '../lib/types'
 
 export type TranscriptionStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -43,7 +44,8 @@ export interface UseTranscription {
   state: TranscriptionState
   /** Human-readable progress label while loading (else null). */
   statusLabel: string | null
-  transcribe: (file: File, lang: ScriptLang) => Promise<void>
+  /** Run the pipeline on `file`, optionally rotating it clockwise first. */
+  transcribe: (file: File, lang: ScriptLang, rotation?: Rotation) => Promise<void>
   /** Cancel any in-flight run and return to idle. */
   cancel: () => void
 }
@@ -63,7 +65,7 @@ export function useTranscription(): UseTranscription {
     setState(IDLE_STATE)
   }, [])
 
-  const transcribe = useCallback(async (file: File, lang: ScriptLang) => {
+  const transcribe = useCallback(async (file: File, lang: ScriptLang, rotation?: Rotation) => {
     // Supersede any in-flight run.
     controllerRef.current?.abort()
     const controller = new AbortController()
@@ -77,6 +79,7 @@ export function useTranscription(): UseTranscription {
     try {
       const result = await runPipeline(file, lang, {
         signal: controller.signal,
+        rotation,
         onProgress: (percent, stage) => {
           if (!isCurrent()) return
           setState({ status: 'loading', percent, stage, result: null, error: null })

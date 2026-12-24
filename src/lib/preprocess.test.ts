@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fitWithin, grayscaleAndBoostContrast } from './preprocess'
+import { fitWithin, grayscaleAndBoostContrast, nextRotation, rotatedDimensions } from './preprocess'
+import type { Rotation } from './preprocess'
 
 describe('fitWithin', () => {
   it('leaves images smaller than the cap untouched', () => {
@@ -29,6 +30,24 @@ describe('fitWithin', () => {
 
   it('handles degenerate zero dimensions', () => {
     expect(fitWithin(0, 0)).toEqual({ width: 0, height: 0 })
+  })
+})
+
+describe('rotation helpers', () => {
+  it('swaps dimensions only for quarter turns', () => {
+    expect(rotatedDimensions(800, 600, 0)).toEqual({ width: 800, height: 600 })
+    expect(rotatedDimensions(800, 600, 90)).toEqual({ width: 600, height: 800 })
+    expect(rotatedDimensions(800, 600, 180)).toEqual({ width: 800, height: 600 })
+    expect(rotatedDimensions(800, 600, 270)).toEqual({ width: 600, height: 800 })
+  })
+
+  it('advances rotations clockwise through the quarter turns', () => {
+    const order: Rotation[] = [90, 180, 270, 0]
+    let rotation: Rotation = 0
+    for (const expected of order) {
+      expect(nextRotation(rotation)).toBe(expected)
+      rotation = nextRotation(rotation)
+    }
   })
 })
 

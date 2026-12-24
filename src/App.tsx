@@ -1,8 +1,36 @@
+import { useState } from 'react'
+import CaptureZone from './components/CaptureZone'
+import ImagePreview from './components/ImagePreview'
+import ResultView from './components/ResultView'
 import ScriptSelector from './components/ScriptSelector'
-import { useStoredScript } from './hooks/useStoredScript'
+import { useStoredScript, type Script } from './hooks/useStoredScript'
+import { useTranscription } from './hooks/useTranscription'
+import { nextRotation, type Rotation } from './lib/preprocess'
+import type { ScriptLang } from './lib/types'
+
+const LANG_BY_SCRIPT: Record<Script, ScriptLang> = {
+  simplified: 'chi_sim',
+  traditional: 'chi_tra',
+}
 
 function App() {
   const [script, setScript] = useStoredScript()
+  const [file, setFile] = useState<File | null>(null)
+  const [rotation, setRotation] = useState<Rotation>(0)
+  const { state, statusLabel, transcribe, cancel } = useTranscription()
+
+  const handlePick = (picked: File) => {
+    // Drop any previous result/error so the preview starts from a clean slate.
+    cancel()
+    setFile(picked)
+    setRotation(0)
+  }
+
+  const startOver = () => {
+    cancel()
+    setFile(null)
+    setRotation(0)
+  }
 
   return (
     <div className="flex min-h-svh flex-col bg-slate-50 text-slate-900">
@@ -18,19 +46,81 @@ function App() {
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-8">
         <ScriptSelector value={script} onChange={setScript} />
 
-        <section
-          aria-label="Capture (coming soon)"
-          className="mt-8 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-12 text-center"
-        >
-          <p className="text-4xl" aria-hidden="true">
-            📷
-          </p>
-          <h2 className="mt-3 text-base font-semibold">Capture coming soon</h2>
-          <p className="mt-2 text-sm text-slate-500">
-            Photograph a printed page and get pinyin with tone marks. OCR runs
-            100% in your browser — nothing is uploaded.
-          </p>
-        </section>
+        {state.status === 'ready' && state.result ? (
+          <ResultView result={state.result} onScanAgain={startOver} />
+        ) : file ? (
+          <>
+            <ImagePreview
+              file={file}
+              rotation={rotation}
+              onRotate={() => setRotation(nextRotation(rotation))}
+              onReplace={handlePick}
+            />
+
+            {state.status === 'loading' ? (
+              <div role="status" aria-live="polite" className="mt-4">
+                <p className="text-sm font-medium text-slate-700">
+                  {statusLabel ?? 'Working…'} <span className="text-slate-400">{state.percent}%</span>
+                </p>
+                <div
+                  className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"
+                  role="progressbar"
+                  aria-valuenow={state.percent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className="h-full rounded-full bg-brand transition-all duration-300"
+                    style={{ width: `${state.percent}%` }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={cancel}
+                  className="mt-3 text-sm font-medium text-slate-500 underline underline-offset-2 hover:text-slate-700"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => transcribe(file, LANG_BY_SCRIPT[script], rotation)}
+                  className="w-full rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700"
+                >
+                  Transcribe 识别
+                </button>
+              </div>
+            )}
+
+            {state.status === 'error' && state.error && (
+              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+                <p role="alert" className="text-sm font-medium text-red-700">
+                  {state.error}
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => transcribe(file, LANG_BY_SCRIPT[script], rotation)}
+                    className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
+                  >
+                    Try again
+                  </button>
+                  <button
+                    type="button"
+                    onClick={startOver}
+                    className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
+                  >
+                    Scan again
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <CaptureZone onPick={handlePick} />
+        )}
       </main>
 
       <footer className="border-t border-slate-200 bg-white">

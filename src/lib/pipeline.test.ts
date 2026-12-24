@@ -13,6 +13,7 @@ import { decodeImage, preprocessToCanvas } from './preprocess'
 import type { OcrEngine, OcrImageSource } from './ocr'
 import {
   describeTranscriptionError,
+  formatTranscript,
   runPipeline,
   TranscriptionCancelledError,
 } from './pipeline'
@@ -151,6 +152,43 @@ describe('runPipeline', () => {
       'Could not process the image.',
     )
     expect(engine.recognize).not.toHaveBeenCalled()
+  })
+
+  it('forwards the rotation option to preprocessing', async () => {
+    const engine = mockEngine({ lines: [] })
+
+    await runPipeline(makeFile(), 'chi_sim', { engine, rotation: 90 })
+
+    expect(vi.mocked(preprocessToCanvas)).toHaveBeenCalledWith(
+      expect.anything(),
+      2000,
+      90,
+    )
+  })
+
+  it('defaults rotation to 0', async () => {
+    const engine = mockEngine({ lines: [] })
+
+    await runPipeline(makeFile(), 'chi_sim', { engine })
+
+    expect(vi.mocked(preprocessToCanvas)).toHaveBeenCalledWith(expect.anything(), 2000, 0)
+  })
+})
+
+describe('formatTranscript', () => {
+  it('renders hanzi above pinyin, lines separated by a blank line', () => {
+    expect(
+      formatTranscript({
+        lines: [
+          { text: '你好', pinyin: 'nǐ hǎo' },
+          { text: '世界', pinyin: 'shì jiè' },
+        ],
+      }),
+    ).toBe('你好\nnǐ hǎo\n\n世界\nshì jiè')
+  })
+
+  it('renders an empty result as an empty string', () => {
+    expect(formatTranscript({ lines: [] })).toBe('')
   })
 })
 

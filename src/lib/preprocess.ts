@@ -9,6 +9,9 @@
 /** Max dimension for the downscaled image (longest side). */
 export const MAX_SIDE = 2000
 
+/** Clockwise rotation (quarter turns) applied to an image before OCR. */
+export type Rotation = 0 | 90 | 180 | 270
+
 /** Decode an image File into an HTMLImageElement. Browser-only. */
 export async function decodeImage(file: File): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file)
@@ -76,21 +79,48 @@ export function grayscaleAndBoostContrast(pixels: Uint8ClampedArray): Uint8Clamp
   return pixels
 }
 
+/** Dimensions of the canvas after applying a clockwise rotation (quarter turns). */
+export function rotatedDimensions(
+  width: number,
+  height: number,
+  rotation: Rotation,
+): { width: number; height: number } {
+  return rotation === 90 || rotation === 270
+    ? { width: height, height: width }
+    : { width, height }
+}
+
+/** Advance a rotation one clockwise quarter turn (90° → 180° → 270° → 0°). */
+export function nextRotation(rotation: Rotation): Rotation {
+  return ((rotation + 90) % 360) as Rotation
+}
+
 /**
  * Preprocess an image element into a canvas ready for Tesseract:
- * downscaled to ≤ 2000px on the longest side, grayscaled, contrast-boosted.
- * Returns null if the image cannot be drawn (browser-only path).
+ * downscaled to ≤ 2000px on the longest side, rotated clockwise in 90° steps,
+ * grayscaled, contrast-boosted. Returns null if the image cannot be drawn
+ * (browser-only path).
  */
-export function preprocessToCanvas(img: HTMLImageElement, maxSide: number = MAX_SIDE): HTMLCanvasElement | null {
+export function preprocessToCanvas(
+  img: HTMLImageElement,
+  maxSide: number = MAX_SIDE,
+  rotation: Rotation = 0,
+): HTMLCanvasElement | null {
   const { width, height } = fitWithin(img.naturalWidth, img.naturalHeight, maxSide)
+  const { width: outWidth, height: outHeight } = rotatedDimensions(width, height, rotation)
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+  canvas.width = outWidth
+  canvas.height = outHeight
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
-  ctx.drawImage(img, 0, 0, width, height)
-  const imageData = ctx.getImageData(0, 0, width, height)
+  // Rotate around the canvas center, then draw the (downscaled) image centered
+  // on the origin. Canvas y grows downward, so positive angles rotate clockwise.
+  ctx.translate(outWidth / 2, outHeight / 2)
+  ctx.rotate((rotation * Math.PI) / 180)
+  ctx.drawImage(img, -width / 2, -height / 2, width, height)
+
+  const imageData = ctx.getImageData(0, 0, outWidth, outHeight)
   grayscaleAndBoostContrast(imageData.data)
   ctx.putImageData(imageData, 0, 0)
   return canvas
